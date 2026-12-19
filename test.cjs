@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('assert')
 const html=fs.readFileSync('index.html','utf8')
 const js=html.split('<script>')[1].split('</script>')[0]
-let value
+global.document={body:{classList:{toggle(){},contains(){return false}}}};let value
 global.localStorage={getItem(){return value},setItem(k,v){value=v}}
 global.location={hash:'',protocol:'file:'};global.window={addEventListener(){}}
 eval(js.split('sync();setInterval')[0]+ `
@@ -22,3 +22,22 @@ console.log('PASS')
 `)
 
 
+
+const app=html.split('<script>')[1]
+assert(app.includes('data-current=') && app.includes('class="express"'))
+assert(!app.includes('21600000') && !app.includes('Piyush'))
+assert(html.includes('taskRise') && html.includes('pulseRing'))
+for(const match of app.matchAll(/(?:^|\s)const recordings=(\{[^\n]+\})/g)){
+ const ids=Object.values(JSON.parse(match[1]))
+ assert.equal(ids.length,25)
+ for(const i of ids)for(const n of [i,i+60])assert(fs.readFileSync('mochi/'+n+'.wav').toString('ascii',0,4)==='RIFF')
+}
+import('./speech.mjs').then(async ({convert})=>{
+ const model=JSON.parse(fs.readFileSync('mochi-model.json'))
+ const samples=Float32Array.from({length:24000},(_,i)=>Math.sin(i*.065)*.3)
+ const bytes=Buffer.from(await convert(samples,model).arrayBuffer())
+ assert.equal(bytes.toString('ascii',36,40),'data')
+ assert.equal(bytes.readUInt32LE(40),samples.length*2)
+ assert(bytes.slice(44).some(n=>n))
+ console.log('Mochi speech and animation checks passed')
+})
